@@ -1,0 +1,64 @@
+---
+import { toEmbedUrl } from "../../utils/videoEmbed";
+
+export interface Props {
+  title: string;
+  videoUrl?: string;
+  videoFileUrl?: string;
+  posterUrl?: string;
+  /** Portrait (phone) video: 9:16 frame instead of 16:9. */
+  vertical?: boolean;
+  class?: string;
+}
+
+const {
+  title,
+  videoUrl,
+  videoFileUrl,
+  posterUrl,
+  vertical = false,
+  class: className = "",
+} = Astro.props;
+const embedUrl = toEmbedUrl(videoUrl);
+const aspect = vertical ? "aspect-[9/16]" : "aspect-video";
+---
+
+{embedUrl ? (
+  <div class={`relative w-full ${aspect} overflow-hidden rounded-lg shadow-lg bg-black ${className}`}>
+    <iframe
+      src={embedUrl}
+      title={title}
+      loading="lazy"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowfullscreen
+      class="absolute inset-0 w-full h-full border-0"
+    ></iframe>
+  </div>
+) : videoFileUrl ? (
+  <video
+    src={videoFileUrl}
+    poster={posterUrl}
+    controls
+    playsinline
+    preload={posterUrl ? "none" : "metadata"}
+    aria-label={title}
+    class={`block w-full ${aspect} rounded-lg shadow-lg bg-black object-contain ${className}`}
+  ></video>
+) : videoUrl ? (
+  <a
+    href={videoUrl}
+    target="_blank"
+    rel="noopener noreferrer"
+    class={`group relative flex w-full ${aspect} items-center justify-center overflow-hidden rounded-lg shadow-lg bg-secondary-900 text-white ${className}`}
+  >
+    <span class="flex flex-col items-center gap-4">
+      <span class="flex h-20 w-20 items-center justify-center rounded-full bg-primary-600 transition-transform group-hover:scale-110" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-9 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </span>
+      <span class="text-lg font-semibold">Watch the video</span>
+      <span class="sr-only">{title} (opens in a new tab)</span>
+    </span>
+  </a>
+) : null}

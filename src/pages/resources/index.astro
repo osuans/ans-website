@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageHeader from "../../components/Sections/PageHeader.astro";
 import ScholarshipCard from "../../components/UI/ScholarshipCard.astro";
+import ResourceGroups from "../../components/Sections/ResourceGroups.astro";
 import { sanityClient } from "../../lib/sanity";
 import { CONFIG } from "../../constants";
 
@@ -9,6 +10,7 @@ interface Resource {
   name: string;
   slug: string;
   type: 'scholarship' | 'fellowship' | 'internship';
+  category?: string;
   amount: string;
   deadline: string;
   description: string;
@@ -19,7 +21,7 @@ let allResources: Resource[] = [];
 try {
   allResources = await sanityClient.fetch(
     `*[_type == "resource" && draft != true] | order(deadline asc) {
-      name, "slug": slug.current, type, amount, deadline, description,
+      name, "slug": slug.current, type, category, amount, deadline, description,
       "imageUrl": image.asset->url
     }`
   );
@@ -30,6 +32,18 @@ try {
 const scholarships = allResources.filter((s) => s.type === 'scholarship');
 const fellowships = allResources.filter((s) => s.type === 'fellowship');
 const internships = allResources.filter((s) => s.type === 'internship');
+
+// "Offered by" subsections, set per resource in Studio (Resource → Offered By).
+const scholarshipCategories = [
+  { value: 'ans', label: 'ANS' },
+  { value: 'government', label: 'Government' },
+  { value: 'other', label: 'Other' },
+];
+const internshipCategories = [
+  { value: 'industry', label: 'Industry' },
+  { value: 'national-lab', label: 'National Lab' },
+  { value: 'government', label: 'Government' },
+];
 ---
 
 <BaseLayout
@@ -91,45 +105,18 @@ const internships = allResources.filter((s) => s.type === 'internship');
       </div>
 
       <!-- Scholarships Only -->
-      <div class="tab-content hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" data-content="scholarship">
-        {scholarships.map((item) => (
-          <ScholarshipCard
-            name={item.name}
-            type={item.type}
-            amount={item.amount}
-            deadline={item.deadline}
-            description={item.description}
-            slug={item.slug}
-          />
-        ))}
+      <div class="tab-content hidden" data-content="scholarship">
+        <ResourceGroups items={scholarships} categories={scholarshipCategories} />
       </div>
 
       <!-- Fellowships Only -->
-      <div class="tab-content hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" data-content="fellowship">
-        {fellowships.map((item) => (
-          <ScholarshipCard
-            name={item.name}
-            type={item.type}
-            amount={item.amount}
-            deadline={item.deadline}
-            description={item.description}
-            slug={item.slug}
-          />
-        ))}
+      <div class="tab-content hidden" data-content="fellowship">
+        <ResourceGroups items={fellowships} categories={scholarshipCategories} />
       </div>
 
       <!-- Internships Only -->
-      <div class="tab-content hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" data-content="internship">
-        {internships.map((item) => (
-          <ScholarshipCard
-            name={item.name}
-            type={item.type}
-            amount={item.amount}
-            deadline={item.deadline}
-            description={item.description}
-            slug={item.slug}
-          />
-        ))}
+      <div class="tab-content hidden" data-content="internship">
+        <ResourceGroups items={internships} categories={internshipCategories} />
       </div>
     </div>
   </section>

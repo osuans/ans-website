@@ -32,6 +32,34 @@ export const resource = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: 'category',
+      title: 'Offered By',
+      type: 'string',
+      description:
+        'Groups this item on the Resources page. Scholarships/fellowships: ANS, Government, or Other. Internships: Industry, National Lab, or Government.',
+      options: {
+        list: [
+          { title: 'ANS', value: 'ans' },
+          { title: 'Industry', value: 'industry' },
+          { title: 'National Lab', value: 'national-lab' },
+          { title: 'Government', value: 'government' },
+          { title: 'Other', value: 'other' },
+        ],
+      },
+      validation: (rule) =>
+        rule.custom((value, context) => {
+          const type = (context.document as { type?: string } | undefined)?.type;
+          if (!value || !type) return true;
+          if (type === 'internship' && (value === 'ans' || value === 'other')) {
+            return 'Internships use Industry, National Lab, or Government.';
+          }
+          if (type !== 'internship' && (value === 'industry' || value === 'national-lab')) {
+            return 'Scholarships and fellowships use ANS, Government, or Other.';
+          }
+          return true;
+        }),
+    }),
+    defineField({
       name: 'amount',
       title: 'Amount',
       type: 'string',

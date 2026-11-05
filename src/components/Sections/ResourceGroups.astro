@@ -1,0 +1,68 @@
+---
+import ScholarshipCard from "../UI/ScholarshipCard.astro";
+
+interface Resource {
+  name: string;
+  slug: string;
+  type: "scholarship" | "fellowship" | "internship";
+  category?: string;
+  amount: string;
+  deadline: string;
+  description: string;
+}
+
+export interface Props {
+  items: Resource[];
+  /** Ordered categories to group by; items with any other value fall under "Other". */
+  categories: { value: string; label: string }[];
+  showTypeBadge?: boolean;
+}
+
+const { items, categories, showTypeBadge = false } = Astro.props;
+
+const known = new Set(categories.map((c) => c.value));
+const groups = categories.map((c) => ({
+  ...c,
+  items: items.filter((item) => item.category === c.value),
+}));
+const uncategorized = items.filter((item) => !item.category || !known.has(item.category));
+if (uncategorized.length > 0) {
+  const other = groups.find((g) => g.value === "other");
+  if (other) other.items.push(...uncategorized);
+  else groups.push({ value: "other", label: "Other", items: uncategorized });
+}
+const visibleGroups = groups.filter((g) => g.items.length > 0);
+---
+
+{visibleGroups.length === 0 ? (
+  <p class="text-center text-gray-600">Nothing listed here right now. Check back soon!</p>
+) : (
+  <div class="space-y-6">
+    {visibleGroups.map((group) => (
+      <details open class="resource-group group/details rounded-lg border border-gray-200 bg-white">
+        <summary class="flex items-center justify-between cursor-pointer select-none px-5 py-4 text-xl font-semibold text-gray-900 hover:text-primary-600 list-none [&::-webkit-details-marker]:hidden">
+          <span>
+            {group.label}
+            <span class="ml-2 text-base font-normal text-gray-500">({group.items.length})</span>
+          </span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 transition-transform group-open/details:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </summary>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 px-5 pb-6">
+          {group.items.map((item) => (
+            <ScholarshipCard
+              name={item.name}
+              type={item.type}
+              amount={item.amount}
+              deadline={item.deadline}
+              description={item.description}
+              slug={item.slug}
+              showTypeBadge={showTypeBadge}
+            />
+          ))}
+        </div>
+      </details>
+    ))}
+  </div>
+)}

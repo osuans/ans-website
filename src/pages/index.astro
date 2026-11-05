@@ -4,10 +4,13 @@ import HeroSection from "../components/Sections/HeroSection.astro";
 import EventList from "../components/Sections/EventList.astro";
 import CalendarEvents from "../components/Sections/CalendarEvents.astro";
 import Button from "../components/UI/Button.astro";
+import VideoEmbed from "../components/UI/VideoEmbed.astro";
 import { sanityClient } from "../lib/sanity";
 import { fetchCalendarEvents, type CalendarEvent } from "../utils/icsParser";
 import { CONFIG } from "../constants";
 import { heroImage } from "../lib/heroImage";
+import { defaultPresidentVideo } from "../data/homePage";
+import { gradHighlights, type GradHighlight } from "../data/gradHighlights";
 
 interface SanityEvent {
   title: string;
@@ -20,13 +23,28 @@ interface SanityEvent {
   imageUrl?: string;
 }
 
+interface HomeVideo {
+  videoUrl?: string;
+  videoFileUrl?: string;
+}
+
+interface HomePage {
+  presidentVideo?: HomeVideo & { heading?: string; description?: string };
+  featuredStudent?: HomeVideo & {
+    name?: string;
+    program?: string;
+    description?: string;
+    photoUrl?: string;
+  };
+}
+
 const today = new Date();
 today.setHours(0, 0, 0, 0);
 
 // Kick both requests off together. CalendarEvents can fetch its own data, but
 // doing so renders it after the Sanity query resolves, so the two round trips
 // stack up in front of the first byte instead of overlapping.
-const [upcomingEvents, calendarEvents] = await Promise.all([
+const [upcomingEvents, calendarEvents, homePage] = await Promise.all([
   sanityClient
     .fetch<SanityEvent[]>(
       `*[_type == "event" && draft != true && date >= $today] | order(date asc) {
@@ -46,7 +64,41 @@ const [upcomingEvents, calendarEvents] = await Promise.all([
     console.error("Failed to load calendar events:", error);
     return [] as CalendarEvent[];
   }),
+  sanityClient
+    .fetch<HomePage | null>(
+      `*[_id == "homePage"][0] {
+      presidentVideo { heading, description, videoUrl, "videoFileUrl": videoFile.asset->url },
+      featuredStudent {
+        name, program, description, videoUrl,
+        "videoFileUrl": videoFile.asset->url,
+        "photoUrl": photo.asset->url + "?w=600&h=600&fit=crop&auto=format&q=75"
+      }
+    }`
+    )
+    .catch((error) => {
+      console.error("Failed to fetch homepage content:", error);
+      return null;
+    }),
 ]);
+
+const cmsPresident = homePage?.presidentVideo;
+// A video set in Studio replaces the bundled one (and its poster) entirely.
+const president =
+  cmsPresident?.videoUrl || cmsPresident?.videoFileUrl
+    ? {
+        ...defaultPresidentVideo,
+        videoFileUrl: undefined,
+        posterUrl: undefined,
+        ...cmsPresident,
+      }
+    : defaultPresidentVideo;
+const showPresident = Boolean(president?.videoUrl || president?.videoFileUrl);
+
+const cmsStudent = homePage?.featuredStudent;
+const highlights: GradHighlight[] = [
+  ...(cmsStudent?.name ? [{ ...cmsStudent, name: cmsStudent.name }] : []),
+  ...gradHighlights,
+].filter((h) => h.videoUrl || h.videoFileUrl);
 ---
 
 <BaseLayout
@@ -79,6 +131,30 @@ const [upcomingEvents, calendarEvents] = await Promise.all([
       </div>
     </div>
   </section>
+
+  <!-- Message from the ANS President (edited in Studio → Homepage) -->
+  {showPresident && president && (
+    <section class="py-16">
+      <div class="container">
+        <div class="max-w-4xl mx-auto">
+          <div class="text-center mb-8">
+            <h2 class="text-3xl md:text-4xl font-bold mb-4">
+              {president.heading || "A Message from ANS President Mark Peters"}
+            </h2>
+            {president.description && (
+              <p class="text-lg text-gray-700">{president.description}</p>
+            )}
+          </div>
+          <VideoEmbed
+            title={president.heading || "A Message from ANS President Mark Peters"}
+            videoUrl={president.videoUrl}
+            videoFileUrl={president.videoFileUrl}
+            posterUrl={president.posterUrl}
+          />
+        </div>
+      </div>
+    </section>
+  )}
 
   <!-- General Interest Form CTA -->
   <section class="py-16 bg-primary-50">
@@ -132,6 +208,38 @@ const [upcomingEvents, calendarEvents] = await Promise.all([
       </div>
     </div>
   </section>
+
+  <!-- Graduate Student Highlights (src/data/gradHighlights.ts, or Studio → Homepage) -->
+  {highlights.length > 0 && (
+    <section class="py-16">
+      <div class="container">
+        <div class="text-center mb-10">
+          <h2 class="text-3xl md:text-4xl font-bold mb-4">Graduate Student Highlights</h2>
+          <p class="text-lg text-gray-700 max-w-2xl mx-auto">
+            Each month we interview an Ohio State graduate student about their nuclear research
+            and an instrument they use in the lab.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+          {highlights.map((h) => (
+            <div class="w-full max-w-xs mx-auto sm:max-w-none">
+              <VideoEmbed
+                title={`Graduate Student Highlight: ${h.name}`}
+                videoUrl={h.videoUrl}
+                videoFileUrl={h.videoFileUrl}
+                posterUrl={h.posterUrl}
+                vertical={h.vertical}
+              />
+              <p class="mt-3 text-lg font-semibold text-gray-900">{h.name}</p>
+              {h.month && <p class="text-sm text-gray-600">{h.month}</p>}
+              {h.program && <p class="text-gray-700">{h.program}</p>}
+              {h.description && <p class="mt-1 text-gray-700">{h.description}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
 
   <!-- Events Section -->
   <EventList events={upcomingEvents} />
