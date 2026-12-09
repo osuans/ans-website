@@ -1,0 +1,150 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHeader from "../components/Sections/PageHeader.astro";
+import Button from "../components/UI/Button.astro";
+import { SYMPOSIUM } from "../data/researchSymposium";
+
+const showAgendaLocation = SYMPOSIUM.agenda.some((item) => item.location);
+
+const details = [
+  { label: "Date", value: SYMPOSIUM.date },
+  { label: "Time", value: SYMPOSIUM.time },
+  { label: "Location", value: SYMPOSIUM.location },
+];
+---
+
+<BaseLayout
+  title="OSU & AFIT ANS Research Symposium | ANS at OSU"
+  description="The ANS Research Symposium, hosted by the ANS chapters at The Ohio State University and the Air Force Institute of Technology: student research presentations, a poster session, networking, and nuclear workshops."
+>
+  <PageHeader
+    title={SYMPOSIUM.title}
+    subtitle={SYMPOSIUM.edition}
+    backgroundImage="/uploads/npp2.webp"
+  />
+
+  <!-- Intro + key details -->
+  <section class="py-16">
+    <div class="container">
+      <div class="max-w-4xl mx-auto">
+        <p class="text-xl text-gray-700 mb-10 text-center">{SYMPOSIUM.intro}</p>
+
+        <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+          <dl class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            {details.map((d) => (
+              <div>
+                <dt class="text-sm font-semibold uppercase tracking-wide text-gray-500">{d.label}</dt>
+                <dd class="text-lg text-gray-900 mt-1">{d.value || "Coming soon"}</dd>
+              </div>
+            ))}
+          </dl>
+          <div class="border-t border-gray-200 pt-6 flex flex-col sm:flex-row sm:items-center gap-4">
+            <p class="text-gray-700 flex-1">
+              <strong class="text-primary-600">Presenting or attending?</strong>
+              {" "}{SYMPOSIUM.interestFormNote}
+            </p>
+            {SYMPOSIUM.interestFormUrl ? (
+              <Button href={SYMPOSIUM.interestFormUrl} target="_blank" variant="primary" size="lg">
+                Fill Out Interest Form
+              </Button>
+            ) : (
+              <Button variant="outline" size="lg" disabled>
+                Interest form opening soon
+              </Button>
+            )}
+          </div>
+        </div>
+        <p class="text-sm text-gray-600 mt-4 text-center">
+          {SYMPOSIUM.detailsNote && <>{SYMPOSIUM.detailsNote} </>}Hosted by the {SYMPOSIUM.hosts}.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- What to expect -->
+  <section class="py-16 bg-secondary-100">
+    <div class="container">
+      <div class="max-w-5xl mx-auto">
+        <h2 class="text-3xl md:text-4xl font-bold mb-8 text-center">What to Expect</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {SYMPOSIUM.sessions.map((session) => (
+            <div class="bg-white rounded-lg shadow p-6 border-t-4 border-primary-500">
+              <h3 class="text-xl font-semibold leading-tight mb-2">{session.title}</h3>
+              <p class="text-gray-700">{session.description}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Agenda (shown once the schedule is set) -->
+  {SYMPOSIUM.agenda.length > 0 && (
+    <section class="py-16">
+      <div class="container">
+        <div class="max-w-4xl mx-auto">
+          <h2 class="text-3xl md:text-4xl font-bold mb-4">{SYMPOSIUM.agendaTitle}</h2>
+          {SYMPOSIUM.agendaNote && <p class="text-gray-600 mb-6">{SYMPOSIUM.agendaNote}</p>}
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b-2 border-gray-300">
+                  <th class="py-3 pr-6 font-semibold text-gray-900 whitespace-nowrap">Time</th>
+                  <th class="py-3 pr-6 font-semibold text-gray-900">Activity</th>
+                  {showAgendaLocation && <th class="py-3 font-semibold text-gray-900">Location</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {SYMPOSIUM.agenda.map((item) => (
+                  <tr class="border-b border-gray-200">
+                    <td class="py-3 pr-6 text-gray-900 font-medium whitespace-nowrap align-top">{item.time}</td>
+                    <td class="py-3 pr-6 text-gray-700">{item.activity}</td>
+                    {showAgendaLocation && <td class="py-3 text-gray-700">{item.location}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Past symposia -->
+  {SYMPOSIUM.past.length > 0 && (
+    <section class="py-16 bg-secondary-100">
+      <div class="container">
+        <div class="max-w-4xl mx-auto">
+          <h2 class="text-3xl md:text-4xl font-bold mb-6">Past Symposia</h2>
+          <div class="space-y-4">
+            {SYMPOSIUM.past.map((p) => (
+              <a
+                href={p.href}
+                class="block bg-white rounded-lg shadow p-5 border border-gray-200 hover:border-primary-500 transition-colors"
+              >
+                <h3 class="text-xl font-semibold leading-tight mb-1">{p.edition}</h3>
+                <p class="text-gray-600">{p.date} · {p.location}</p>
+                <p class="text-primary-600 font-semibold mt-2">View the full program &rarr;</p>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Questions -->
+  <section class="py-16 bg-primary-50">
+    <div class="container">
+      <div class="max-w-2xl mx-auto text-center">
+        <h2 class="text-3xl font-bold mb-4">Questions?</h2>
+        <p class="text-lg text-gray-700 mb-8">
+          Reach out to the ANS Student Section at
+          {" "}<a href={`mailto:${SYMPOSIUM.contactEmail}`} class="text-primary-600 font-semibold hover:underline">{SYMPOSIUM.contactEmail}</a>{" "}
+          with any questions about the symposium.
+        </p>
+        <Button href="/contact-us" variant="primary">Contact Us</Button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

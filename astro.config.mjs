@@ -11,6 +11,11 @@ export default defineConfig({
   site: 'https://ohiostateans.com',
   adapter: vercel({}),
 
+  // Nuclear Science Week 2026 was the featured page before it moved under /events.
+  redirects: {
+    '/nuclear-science-week': '/events/nuclear-science-week-2026',
+  },
+
   integrations: [
     tailwind(),
     sitemap(),

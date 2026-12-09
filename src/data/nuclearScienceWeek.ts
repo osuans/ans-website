@@ -1,5 +1,5 @@
 /**
- * Content for the Nuclear Science Week featured page (/nuclear-science-week).
+ * Content for the Nuclear Science Week event page (/events/nuclear-science-week-2026).
  *
  * Everything on that page comes from here. Leave a field empty ('' or omit it)
  * until the information is confirmed and the page shows a "coming soon"
@@ -57,6 +57,8 @@ export interface Panel {
 export const NSW = {
   title: 'National Nuclear Science Week 2026',
   dates: 'October 19–23, 2026',
+  /** After this moment the page drops its registration prompts. */
+  endsAt: '2026-10-24T00:00:00-04:00',
   intro:
     'National Nuclear Science Week is a nationwide celebration of nuclear science and the people who make it possible. This year, the ANS Student Section at The Ohio State University is marking the week with high school outreach and two panels that bring leaders from industry, government, and the national laboratories to campus.',
 
